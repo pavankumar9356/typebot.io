@@ -1,0 +1,37 @@
+{
+  "extends": "@typebot-clone.io/tsconfig/nextjs.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": [
+        "src/*"
+      ],
+      "@typebot-clone.io/database": [
+        "../../packages/database/src"
+      ],
+      "@typebot-clone.io/env": [
+        "../../packages/env/src"
+      ],
+      "@typebot-clone.io/lib": [
+        "../../packages/lib/src"
+      ],
+      "@typebot-clone.io/ui": [
+        "../../packages/ui/src"
+      ],
+      "@typebot-clone.io/shared": [
+        "../../packages/shared/src"
+      ],
+      "@typebot-clone.io/prisma": [
+        "../../../packages/prisma/src"
+      ]
+    },
+    "jsx": "preserve"
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    "src/**/*"
+  ]
+}
