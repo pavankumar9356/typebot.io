@@ -23,9 +23,16 @@
       ],
       "@typebot-clone.io/prisma": [
         "../../../packages/prisma/src"
+      ],
+      "@typebot-clone.io/zod": [
+        "../../packages/zod"
+      ],
+      "@typebot-clone.io/forge-repository": [
+        "../../packages/forge"
       ]
     },
-    "jsx": "preserve"
+    "jsx": "preserve",
+    "strictNullChecks": true
   },
   "include": [
     "next-env.d.ts",

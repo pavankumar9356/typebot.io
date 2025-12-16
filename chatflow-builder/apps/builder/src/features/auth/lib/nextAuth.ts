@@ -1,11 +1,20 @@
-import NextAuth from "next-auth/next";
+import type { NextAuthOptions } from "next-auth";
+import NextAuth from "next-auth";
 import { createAuthPrismaAdapter } from '../helpers/createAuthPrismaAdapter';
 import { datesAreOnSameDay } from "../helpers/datesAreOnSameDay";
 import { env } from "@typebot-clone.io/env";
 import prisma from "@typebot-clone.io/prisma"
 import {providers} from "./providers"
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const SET_TYPEBOT_COOKIE_HEADER = "Set-Typebot-Cookie" as const;
+
+// Debug environment variables
+console.log("🌍 Auth Environment Check:");
+console.log("- ENCRYPTION_SECRET exists:", !!env.ENCRYPTION_SECRET);
+console.log("- NEXTAUTH_URL:", env.NEXTAUTH_URL);
+console.log("- Providers count:", providers.length);
+
+export const authOptions: NextAuthOptions = {
   adapter: createAuthPrismaAdapter(prisma),
   secret: env.ENCRYPTION_SECRET,
   providers,
@@ -14,10 +23,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     newUser: env.NEXT_PUBLIC_ONBOARDING_TYPEBOT_ID ? "/onboarding" : undefined,
     error: "/signin"
   },
+  debug: process.env.NODE_ENV === "development",
+  logger: {
+    error(code, metadata) {
+      console.error("NextAuth Error:", code, metadata);
+    },
+    warn(code) {
+      console.warn("NextAuth Warning:", code);
+    },
+    debug(code, metadata) {
+      console.log("NextAuth Debug:", code, metadata);
+    }
+  },
   events: {
-
       session: async ({ session, token }) => {
+        console.log("🎯 Session event - user:", session.user?.id, "lastActivity:", session.user?.lastActivityAt);
         if(session.user?.id && session.user.lastActivityAt && datesAreOnSameDay(session.user.lastActivityAt, new Date())){
+          console.log("⏰ Updating user lastActivityAt for:", session.user.id);
           await prisma.user.updateMany({
             where: {id: session.user.id},
             data: {lastActivityAt: new Date()}
@@ -27,12 +49,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
 
       signIn: async ({user, isNewUser, account}) => {
+        console.log("🔐 SignIn event - user:", user.id, "isNewUser:", isNewUser, "account:", account?.provider);
         if(!user.id) return;
 
         if(isNewUser){
+          console.log("✨ New user signed up:", user.email);
           return;
         }
 
+        console.log("👤 Existing user signed in:", user.email);
         // await trackEvents([
         //   {
         //     name: "User logged in",
@@ -43,6 +68,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   callbacks: {
     session: async ({ session, token }) => {
+      console.log("📱 Session callback - token.sub:", token.sub, "session:", session);
       if (token.sub) {
         return {
           ...session,
@@ -56,6 +82,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
     jwt: async ({ token, user }) => {
+      console.log("🔑 JWT callback - user:", user ? "present" : "null", "token:", token);
       if (user) {
         token.lastActivityAt = (user as any).lastActivityAt;
       }
@@ -87,4 +114,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     //   return await accountHasRequiredOAuthGroups(account);
     // }
   }
-})
+}
+
+export const {
+  auth,
+  handlers: authHandlers,
+  signIn,
+  signOut,
+} = NextAuth(authOptions);
